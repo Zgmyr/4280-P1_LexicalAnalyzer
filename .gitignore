@@ -1,0 +1,10 @@
+*.exe
+*.out
+*.o
+*.obj
+
+
+# VS Code (keep build/debug configurations)
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
