@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 #include <fstream>
+#include "scanner.h"
 
 using namespace std;
 
@@ -18,11 +19,40 @@ void scanner(const string);
 
 int main() {
 
+    // testing KW_LOOKUP using small KEYWORDS table from scanner.cpp
+    for (const auto& [word, token] : KEYWORDS) {
+        cout << "Keyword: " << word
+            << ", Token ID: " << token << endl;
+    }
+    
+    
+    // testing table representation using named final transitions
+    constexpr int FINAL_INT = 1002;
+    constexpr int ERROR_INT = -4;
+
+    const int testTable[2][3] = {
+        {0, 1, FINAL_INT},
+        {1, ERROR_INT, FINAL_INT}
+    };
+
+    for (int r=0; r<2; r++) {
+        for (int c=0; c<3; c++) {
+            cout << "[" << r << "][" << c << "] " << testTable[r][c] << endl;
+        }
+    }
+    
+    
+    
+    
+    
+    
+    
+    
     // 1st test: reading individual characters & line number
     // printCharsNLines("InputFile.fs26s2");
 
     // 2nd test: read characters via getNextChar(), with peek() lookahead
-    scanner("InputFile.fs26s2");
+    // scanner("InputFile.fs26s2");
     
     
     return 0;

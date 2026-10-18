@@ -8,7 +8,10 @@
             "args": [
                 "-fdiagnostics-color=always",
                 "-g",
+                "-I",
+                "${workspaceFolder}",
                 "${workspaceFolder}\\experiments\\testMain.cpp",
+                "${workspaceFolder}\\scanner.cpp",
                 "-o",
                 "${workspaceFolder}\\experiments\\testMain.exe"
             ],
