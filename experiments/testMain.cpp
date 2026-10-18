@@ -20,10 +20,10 @@ void scanner(const string);
 int main() {
 
     // testing KW_LOOKUP using small KEYWORDS table from scanner.cpp
-    for (const auto& [word, token] : KEYWORDS) {
-        cout << "Keyword: " << word
-            << ", Token ID: " << token << endl;
-    }
+    // for (const auto& [word, token] : KEYWORDS) {
+    //     cout << "Keyword: " << word
+    //         << ", Token ID: " << token << endl;
+    // }
     
     
     // testing table representation using named final transitions

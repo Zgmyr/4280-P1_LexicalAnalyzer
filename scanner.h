@@ -5,6 +5,5 @@
 #include <utility>
 #include "token.h"
 
-extern const std::pair<std::string, TokenID> KEYWORDS[11];
 
 #endif

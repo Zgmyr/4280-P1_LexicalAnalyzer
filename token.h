@@ -3,6 +3,7 @@
 
 #include <string>
 
+// token identifiers
 enum TokenID {
     // end-of-file and identifiers
     EOFtk,
@@ -53,6 +54,7 @@ enum TokenID {
 
 };
 
+// token representation (identification, instance, line #)
 struct Token {
     TokenID tokenID;
     std::string tokenInstance;
