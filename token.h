@@ -1,3 +1,13 @@
+/*
+ * token.h
+ * Zachary Gmyr
+ * CMP SCI 4280 - Program Translation Project (P1)
+ * 10/24/2026
+ *
+ * Defines the TokenID enumeration for recognized token classes and
+ * the Token structure containing a token's class, instance, and line number.
+ */
+
 #ifndef TOKEN_H
 #define TOKEN_H
 

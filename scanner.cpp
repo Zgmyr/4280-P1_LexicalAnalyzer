@@ -1,50 +1,61 @@
+/*
+ * scanner.cpp
+ * Zachary Gmyr
+ * CMP SCI 4280 - Program Translation Project (P1)
+ * 10/24/2026
+ *
+ * Implements the DFSA-based lexical analyzer using a transition table.
+ * Recognizes tokens, filters comments, tracks line numbers, and reports
+ * lexical errors. Includes testScanner() for displaying recognized tokens.
+ */
+
 #include "scanner.h"
 
 using namespace std;
 
 // DFSA table dimensions
-const int NUM_STATES = 28;
-const int NUM_COLUMNS = 25;
-const int INITIAL_STATE = 0;
+static const int NUM_STATES = 28;
+static const int NUM_COLUMNS = 25;
+static const int INITIAL_STATE = 0;
 
 // lexical error states
-const int ERROR_CHAR = -1;
-const int ERROR_ID = -2;
-const int ERROR_KEYWORD = -3;
-const int ERROR_INT = -4;
-const int ERROR_OPERATOR = -5;
-const int ERROR_UNDEFINED_KEYWORD = -6;
+static const int ERROR_CHAR = -1;
+static const int ERROR_ID = -2;
+static const int ERROR_KEYWORD = -3;
+static const int ERROR_INT = -4;
+static const int ERROR_OPERATOR = -5;
+static const int ERROR_UNDEFINED_KEYWORD = -6;
 
 // final recognition states
-const int FINAL_ID = 1000;
-const int FINAL_KW_LOOKUP = 1001;
-const int FINAL_INT = 1002;
-const int FINAL_EOF = 1003;
+static const int FINAL_ID = 1000;
+static const int FINAL_KW_LOOKUP = 1001;
+static const int FINAL_INT = 1002;
+static const int FINAL_EOF = 1003;
 
-const int FINAL_LPAREN = 1004;
-const int FINAL_RPAREN = 1005;
-const int FINAL_LBRACE = 1006;
-const int FINAL_RBRACE = 1007;
-const int FINAL_LBRACKET = 1008;
-const int FINAL_RBRACKET = 1009;
+static const int FINAL_LPAREN = 1004;
+static const int FINAL_RPAREN = 1005;
+static const int FINAL_LBRACE = 1006;
+static const int FINAL_RBRACE = 1007;
+static const int FINAL_LBRACKET = 1008;
+static const int FINAL_RBRACKET = 1009;
 
-const int FINAL_LE = 1010;
-const int FINAL_LT = 1011;
-const int FINAL_GE = 1012;
-const int FINAL_GT = 1013;
+static const int FINAL_LE = 1010;
+static const int FINAL_LT = 1011;
+static const int FINAL_GE = 1012;
+static const int FINAL_GT = 1013;
 
-const int FINAL_EQ = 1014;
-const int FINAL_EQEQ = 1015;
-const int FINAL_NEQ = 1016;
+static const int FINAL_EQ = 1014;
+static const int FINAL_EQEQ = 1015;
+static const int FINAL_NEQ = 1016;
 
-const int FINAL_COL = 1017;
-const int FINAL_SEMICOL = 1018;
+static const int FINAL_COL = 1017;
+static const int FINAL_SEMICOL = 1018;
 
-const int FINAL_CARET = 1019;
-const int FINAL_PERCENT = 1020;
-const int FINAL_ASTERISK = 1021;
-const int FINAL_MINUS = 1022;
-const int FINAL_PLUS = 1023;
+static const int FINAL_CARET = 1019;
+static const int FINAL_PERCENT = 1020;
+static const int FINAL_ASTERISK = 1021;
+static const int FINAL_MINUS = 1022;
+static const int FINAL_PLUS = 1023;
 
 // reserved keyword strings and corresponding TokenIDs
 static const pair<string, TokenID> KEYWORD_TOKENS[] = {
@@ -87,6 +98,7 @@ static const pair<int, TokenID> FINAL_STATE_TOKENS[] = {
     {FINAL_MINUS, MINUStk},
     {FINAL_PLUS, PLUStk}
 };
+
 
 // DFSA transition table used by scanner to look up the next state transition
 static const int TRANSITION_TABLE[NUM_STATES][NUM_COLUMNS] = {
@@ -174,6 +186,45 @@ static const int TRANSITION_TABLE[NUM_STATES][NUM_COLUMNS] = {
     /* q27: '+' */
     {FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS,
         FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS}
+};
+
+
+// descriptive token names corresponding to each TokenID
+static const string TOKEN_NAMES[] = {
+    "EOFtk",
+    "IDtk",
+    "GOtk",
+    "OGtk",
+    "IFtk",
+    "FItk",
+    "LOOPtk",
+    "POOLtk",
+    "VARtk",
+    "INtk",
+    "OUTtk",
+    "FUNCtk",
+    "RETtk",
+    "INTtk",
+    "LEtk",
+    "LTtk",
+    "GEtk",
+    "GTtk",
+    "EQtk",
+    "EQEQtk",
+    "NEQtk",
+    "CARETtk",
+    "PERCENTtk",
+    "ASTERISKtk",
+    "MINUStk",
+    "PLUStk",
+    "COLtk",
+    "SEMICOLtk",
+    "LPARENtk",
+    "RPARENtk",
+    "LBRACEtk",
+    "RBRACEtk",
+    "LBRACKETtk",
+    "RBRACKETtk"
 };
 
 
@@ -421,9 +472,24 @@ static Token scanner(ifstream& inputFile) {
 
 /* testScanner:
  * Wrapper function called by main to repeatedly retrieve tokens from scanner().
- * Passes the input file to scanner() and displays each token's class, instance,
- * and line number until EOFtk is reached.
+ * Displays each token's class, instance, and line number, including EOFtk,
+ * then terminates after EOFtk is reached.
  */
 void testScanner(ifstream& inputFile) {
+
+    // repeatedly call scanner and display tokens produced
+    do {
+        // call scanner to get the next token
+        Token token = scanner(inputFile);
+
+        // display token information
+        cout << TOKEN_NAMES[token.tokenID] << " ('" << token.tokenInstance << "', line " << token.lineNum << ")" << endl;
+
+        // stop when reaching EOF
+        if (token.tokenID == EOFtk)
+            break;
+
+
+    } while (true);
 
 }

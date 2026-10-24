@@ -26,9 +26,17 @@
         },
         {
             "type": "shell",
-            "label": "Build P1 (Makefile)",
-            "command": "make",
-            "args": [],
+            "label": "Build P1",
+            "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+            "args": [
+                "-fdiagnostics-color=always",
+                "-g",
+                "-std=c++17",
+                "${workspaceFolder}\\main.cpp",
+                "${workspaceFolder}\\scanner.cpp",
+                "-o",
+                "${workspaceFolder}\\P1.exe"
+            ],
             "options": {
                 "cwd": "${workspaceFolder}"
             },

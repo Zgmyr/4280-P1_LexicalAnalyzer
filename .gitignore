@@ -2,6 +2,7 @@
 *.out
 *.o
 *.obj
+tmp_input.fs26s2
 
 
 # VS Code (keep build/debug configurations)

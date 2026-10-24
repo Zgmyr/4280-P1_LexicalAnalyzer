@@ -1,11 +1,21 @@
 /**
- * P1.cpp
+ * main.cpp
  * Zachary Gmyr
- * CMP SCI 4280 - Program Translation Project
- * 10.16.2026
+ * CMP SCI 4280 - Program Translation Project (P1)
+ * start date: 10/16/2026
+ * last modified: 10/24/2026
  * 
- * DESCRIPTION: ..
- * 
+ * Main driver for P1. Handles three invocation methods:
+ *   1. P1                  - Reads input from keyboard (standard input).
+ *   2. P1 < input.fs26s2   - Reads redirected standard input.
+ *   3. P1 input            - Opens input.fs26s2 using the base filename argument.
+ *
+ * For standard input, characters are saved to a temporary file (tmp_input.fs26s2)
+ * before processing. When a filename argument is provided, the '.fs26s2' extension
+ * is appended automatically.
+ *
+ * Validates input arguments and file access, then calls testScanner() to
+ * recognize and display tokens with their classes, instances, and line numbers.
  */
 
 #include <iostream>
@@ -61,16 +71,16 @@ int main(int argc, char* argv[]) {
         string baseFilename = string(argv[1]);
 
         inputFile.open(baseFilename + ".fs26s2");
+
         if (!inputFile) {
             cout << "ERROR: failed to open " << baseFilename + ".fs26s2" << " for reading" << endl;
             exit(1);
         }
 	}
 
-
-    
-    
-    
+    // run lexical analyzer on prepared input file
+    testScanner(inputFile);
+    inputFile.close();
     
     return 0;
 }
