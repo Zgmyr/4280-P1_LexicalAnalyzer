@@ -8,10 +8,12 @@ const int NUM_COLUMNS = 25;
 const int INITIAL_STATE = 0;
 
 // lexical error states
+const int ERROR_CHAR = -1;
 const int ERROR_ID = -2;
 const int ERROR_KEYWORD = -3;
 const int ERROR_INT = -4;
 const int ERROR_OPERATOR = -5;
+const int ERROR_UNDEFINED_KEYWORD = -6;
 
 // final recognition states
 const int FINAL_ID = 1000;
@@ -44,8 +46,8 @@ const int FINAL_ASTERISK = 1021;
 const int FINAL_MINUS = 1022;
 const int FINAL_PLUS = 1023;
 
-// KW_LOOKUP table (reserved keywords)
-const pair<string, TokenID> KEYWORDS[] = {
+// reserved keyword strings and corresponding TokenIDs
+static const pair<string, TokenID> KEYWORD_TOKENS[] = {
     {"go", GOtk},
     {"og", OGtk},
     {"if", IFtk},
@@ -59,8 +61,35 @@ const pair<string, TokenID> KEYWORDS[] = {
     {"ret", RETtk}
 };
 
+// maps DFSA final recognition states to their corresponding TokenIDs
+static const pair<int, TokenID> FINAL_STATE_TOKENS[] = {
+    {FINAL_ID, IDtk},
+    {FINAL_INT, INTtk},
+    {FINAL_EOF, EOFtk},
+    {FINAL_LPAREN, LPARENtk},
+    {FINAL_RPAREN, RPARENtk},
+    {FINAL_LBRACE, LBRACEtk},
+    {FINAL_RBRACE, RBRACEtk},
+    {FINAL_LBRACKET, LBRACKETtk},
+    {FINAL_RBRACKET, RBRACKETtk},
+    {FINAL_LE, LEtk},
+    {FINAL_LT, LTtk},
+    {FINAL_GE, GEtk},
+    {FINAL_GT, GTtk},
+    {FINAL_EQ, EQtk},
+    {FINAL_EQEQ, EQEQtk},
+    {FINAL_NEQ, NEQtk},
+    {FINAL_COL, COLtk},
+    {FINAL_SEMICOL, SEMICOLtk},
+    {FINAL_CARET, CARETtk},
+    {FINAL_PERCENT, PERCENTtk},
+    {FINAL_ASTERISK, ASTERISKtk},
+    {FINAL_MINUS, MINUStk},
+    {FINAL_PLUS, PLUStk}
+};
+
 // DFSA transition table used by scanner to look up the next state transition
-const int TRANSITION_TABLE[NUM_STATES][NUM_COLUMNS] = {
+static const int TRANSITION_TABLE[NUM_STATES][NUM_COLUMNS] = {
     /*  { L , D , x , l , e , t , g , EOF , WS , ( , ) , { , } , [ , ] , ; , : , + , - , * , % , ^ , . , = , ! }   */
     /* q0: initial state */
     {8, 9, 7, 8, 8, 8, 8, FINAL_EOF, 0, 1, 2, 3, 4, 5, 6, 22, 21, 27, 26, 25, 24, 23, 10, 17, 19},
@@ -146,3 +175,255 @@ const int TRANSITION_TABLE[NUM_STATES][NUM_COLUMNS] = {
     {FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS,
         FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS, FINAL_PLUS}
 };
+
+
+/* peekNextChar:
+ * Helper function used by scanner to examine the next character from a given
+ * input file without consuming it. Skips comments while preserving newlines.
+ * Returns the next character as an integer, or EOF when input is exhausted.
+ */
+static int peekNextChar(ifstream& inputFile) {
+
+    int nextChar = inputFile.peek();
+
+    // consume comment characters until '\n' or EOF, leaving the terminator unread
+    if (nextChar == '@') {
+        do {
+            inputFile.get();
+            nextChar = inputFile.peek();
+        } while (nextChar != '\n' && nextChar != EOF);
+    }
+
+    return nextChar;
+}
+
+
+/* charMap:
+ * Helper function used by scanner to determine the category of a character.
+ * Returns an integer corresponding to the column number used in the DFSA
+ * transition table, or ERROR_CHAR if the character is not in the alphabet.
+ */
+static int charMap(int ch) {
+    // map input character to its corresponding DFSA column
+
+    // EOF
+    if (ch == EOF)
+        return 7;
+    
+    // characters "x,l,e,t,g", whitespace, operators, and delimiters
+    switch (ch) {
+
+        // characters with dedicated DFSA columns
+        case 'x':
+            return 2;
+        case 'l':
+            return 3;
+        case 'e':
+            return 4;
+        case 't':
+            return 5;
+        case 'g':
+            return 6;
+        
+        // whitespace (space, tab, or newline)
+        case ' ':
+        case '\t':
+        case '\n':
+            return 8;
+
+        // delimiters
+        case '(':
+            return 9;
+        case ')':
+            return 10;
+        case '{':
+            return 11;
+        case '}':
+            return 12;
+        case '[':
+            return 13;
+        case ']':
+            return 14;
+        case ';':
+            return 15;
+        case ':':
+            return 16;
+        
+        // operators
+        case '+':
+            return 17;
+        case '-':
+            return 18;
+        case '*':
+            return 19;
+        case '%':
+            return 20;
+        case '^':
+            return 21;
+        case '.':
+            return 22;
+        case '=':
+            return 23;
+        case '!':
+            return 24;
+    }
+
+    // digits
+    if (ch >= '0' && ch <= '9')
+        return 1;
+    
+    // remaining (general) letters
+    if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'))
+        return 0;
+
+    // character not defined by alphabet
+    return -1;
+}
+
+
+/* processError:
+ * Helper function used by scanner to handle lexical errors encountered during
+ * token recognition. Reports the error category, offending token or character,
+ * and line number, then terminates program execution.
+ */
+static void processError(int errorState, string currentInstance, int lookaheadChar, int lineNum) {
+
+    cout << "LEXICAL ERROR: ";
+
+    // determine error category returned by next DFSA state
+    switch (errorState) {
+        // character not defined by the alphabet (e.g. '$', '?', '@')
+        case ERROR_CHAR:
+            cout << "character '" << static_cast<char>(lookaheadChar)
+                << "' is not defined by the alphabet (line " << lineNum << ")" << endl;
+            exit(1);
+        
+        // invalid identifier: letter encountered after 'x' or its digits
+        case ERROR_ID:
+            cout << "invalid identifier token '" <<  currentInstance + static_cast<char>(lookaheadChar)
+                << "' contains a letter (line " << lineNum << ")" << endl;
+            exit(1);
+        
+        // invalid keyword candidate: digit encountered after letters
+        case ERROR_KEYWORD:
+            cout << "invalid keyword token '" << currentInstance + static_cast<char>(lookaheadChar)
+                << "', contains a digit (line " << lineNum << ")" << endl;
+            exit(1);
+        
+        // invalid integer: letter encountered after digits
+        case ERROR_INT:
+            cout << "invalid integer token '" << currentInstance + static_cast<char>(lookaheadChar)
+                << "', contains a letter (line " << lineNum << ")" << endl;
+            exit(1);
+        
+        // invalid or incomplete operator
+        case ERROR_OPERATOR:
+            cout << "invalid operator token '" << currentInstance + static_cast<char>(lookaheadChar)
+                << "', undefined operation (line " << lineNum << ")" << endl;
+            exit(1);
+        
+        // alphabetic word not found in the reserved keyword table
+        case ERROR_UNDEFINED_KEYWORD:
+            cout << "invalid word '" << currentInstance
+                << "', no such keyword exists (line " << lineNum << ")" << endl;
+            exit(1);
+    }
+    exit(1);
+}
+
+/* scanner:
+ * Driver for the DFSA transition table. Examines characters from file input
+ * using peekNextChar() and determines transitions using charMap().
+ * Consumes characters as needed and returns a Token containing its class,
+ * instance, and line number upon reaching a final state.
+ * Reports lexical errors and terminates execution for invalid input.
+ */
+static Token scanner(ifstream& inputFile) {
+    
+    // track current line number from input file
+    static int currentLine = 1;
+
+    // initialize DFSA state and token instance
+    int currentState = INITIAL_STATE;
+    string currentInstance;
+
+    // transition to next state in DFSA table until FINAL state is encountered
+    while (true) {
+
+        // lookahead one character and determine DFSA table column
+        int lookaheadChar = peekNextChar(inputFile);
+        int column = charMap(lookaheadChar);
+    
+        // report lexical error and exit for undefined characters
+        if (column == ERROR_CHAR)
+            processError(column, currentInstance, lookaheadChar, currentLine);
+        
+        // update current DFSA state using the lookahead column
+        currentState = TRANSITION_TABLE[currentState][column];
+        
+        // report lexical error and exit for invalid tokens
+        if (currentState <= ERROR_ID)
+        processError(currentState, currentInstance, lookaheadChar, currentLine);
+        
+        // check whether final state was encountered by DFSA
+        bool isFinalState = (currentState >= FINAL_ID && currentState <= FINAL_PLUS);
+
+        if (isFinalState) {
+            
+            // final keyword lookup state encountered
+            if (currentState == FINAL_KW_LOOKUP) {
+                
+                // lookup instance in defined keywords and return valid Token
+                for (auto [stringKeyword, keywordTokenID] : KEYWORD_TOKENS) {
+                    if (currentInstance == stringKeyword) {
+                        return {keywordTokenID, stringKeyword, currentLine};
+                    }
+                }
+                
+                // report lexical error for undefined keyword instance
+                processError(ERROR_UNDEFINED_KEYWORD, currentInstance, lookaheadChar, currentLine);
+            }
+            
+            // otherwise lookup final token ID encountered and return corresponding Token
+            for (auto [finalState, tokenID] : FINAL_STATE_TOKENS) {
+                if (currentState == finalState)
+                    return {tokenID, currentInstance, currentLine};
+            }
+
+            // report internal error if a final state has no TokenID mapping
+            cout << "ERROR: unmapped final state '" << currentState
+                << "', does not exist in DFSA transition table or not mapped to final state/keyword tokens" << endl;
+            exit(1);
+
+        }
+            
+        // handle q0 whitespace self-loop (newline, space, tab)
+        if (currentState == INITIAL_STATE) {
+
+            // advance line count when the WS is a newline '\n'
+            if (lookaheadChar == '\n')
+                currentLine++;
+           
+            // consume WS and continue without appending to current token instance
+            inputFile.get();
+            continue;
+            
+        }
+
+        // consume character and append to token instance, continue with next transition
+        currentInstance += inputFile.get();
+
+    }
+
+
+}
+
+
+/* testScanner:
+ * Wrapper function called by main to repeatedly retrieve tokens from scanner().
+ * Passes the input file to scanner() and displays each token's class, instance,
+ * and line number until EOFtk is reached.
+ */
+void testScanner(ifstream& inputFile) {
+
+}

@@ -16,6 +16,15 @@ void printCharsNLines(const string);
 pair<char, int> getNextChar(ifstream&);
 void scanner(const string);
 
+void updateTk(Token& token) {
+    token.lineNum = 1;
+    token.tokenID = GOtk;
+    token.tokenInstance = "go";
+}
+
+Token createTk(TokenID id, string instance, int line) {
+    return {id, instance, line};
+}
 
 int main() {
 
@@ -27,24 +36,33 @@ int main() {
     
     
     // testing table representation using named final transitions
-    constexpr int FINAL_INT = 1002;
-    constexpr int ERROR_INT = -4;
+    // constexpr int FINAL_INT = 1002;
+    // constexpr int ERROR_INT = -4;
 
-    const int testTable[2][3] = {
-        {0, 1, FINAL_INT},
-        {1, ERROR_INT, FINAL_INT}
-    };
+    // const int testTable[2][3] = {
+    //     {0, 1, FINAL_INT},
+    //     {1, ERROR_INT, FINAL_INT}
+    // };
 
-    for (int r=0; r<2; r++) {
-        for (int c=0; c<3; c++) {
-            cout << "[" << r << "][" << c << "] " << testTable[r][c] << endl;
-        }
-    }
+    // for (int r=0; r<2; r++) {
+    //     for (int c=0; c<3; c++) {
+    //         cout << "[" << r << "][" << c << "] " << testTable[r][c] << endl;
+    //     }
+    // }
     
-    
-    
-    
-    
+    Token token = createTk(IDtk, "x438", 7);
+    cout << "token ID: " << token.tokenID << endl;
+    cout << "instance: " << token.tokenInstance << endl;
+    cout << "line num: " << token.lineNum << endl;    
+
+    updateTk(token);
+
+    cout << "token ID: " << token.tokenID << endl;
+    cout << "instance: " << token.tokenInstance << endl;
+    cout << "line num: " << token.lineNum << endl;
+
+
+
     
     
     
